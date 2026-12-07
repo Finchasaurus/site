@@ -1,0 +1,15 @@
+<!--# layout file="~/layouts/main.html" -->
+
+<!--# block name="title" -->Hoshiai.Space - Project<!--# endblock -->
+
+<!--# block name="page" -->skills<!--# endblock -->
+
+<!--# block name="header"-->Project<!--# endblock-->
+
+<!--# block name="content"-->
+<article class="project-content">
+	<a href="/projects.html">← Back to projects</a>
+
+	<!--# render file="~/projects/{{filename}}.md" notfound="This project doesn't exist." -->
+</article>
+<!--# endblock-->

@@ -101,11 +101,11 @@ class SiteMap:
             if rule.is_file:
                 if path == rule.source:
                     return rule.prefix
+                continue
             elif path.is_relative_to(rule.source):
                 site_path = posixpath.join(rule.prefix, path.relative_to(rule.source).as_posix())
             else:
                 continue
-
 
             if best_match is None or len(rule.source.parts) > len(best_match[0].source.parts):
                 best_match = (rule, site_path)

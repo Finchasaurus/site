@@ -13,6 +13,13 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import Request, urlopen
+import base64
+try:
+    import markdown
+    MARKDOWN_AVAILABLE = True
+except ModuleNotFoundError:
+    markdown = None
+    MARKDOWN_AVAILABLE = False
 
 try:
     from site_map import MAP_FILE, SiteMap
@@ -96,6 +103,21 @@ echo_pattern = re.compile(
     re.IGNORECASE
 )
 
+render_pattern = re.compile(
+    r'<!--\s*#\s*render\s+file\s*=\s*"([^"]+)"\s*(?:notfound\s*="([^"]+)")?\s*-->',
+    re.IGNORECASE
+)
+
+list_pattern = re.compile(
+    r'<!--\s*#\s*list\s+dir\s*=\s*"([^"]+)"\s*-->',
+    re.IGNORECASE
+)
+
+variables_pattern = re.compile(
+    r'\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}',
+    re.IGNORECASE
+)
+
 RELOAD_SCRIPT = """
 <script>
 const es = new EventSource("/__events__");
@@ -128,7 +150,7 @@ def get_echo_var(name: str, filepath: Path, handler, default=None) -> str:
     fallback = default if default is not None else ""
 
     if name == "filename":
-        return filepath.stem
+        return Path(unquote(urlsplit(handler.path).path)).stem
 
     if name.startswith("query."):
         key = name.removeprefix("query.")
@@ -269,9 +291,64 @@ def resolve_path(current_file: Path, relative: str) -> Path:
     resolved = SITE.resolve(site_path)
 
     if resolved is None:
-        raise ValueError(f"Path {relative} resolved to {site_path}, which is not in the site map")
+        raise FileNotFoundError(f"File not found: {site_path}")
 
     return resolved
+
+def render_markdown(filepath: Path) -> str:
+    """render md file into html; need to verify against nekoweb"""
+    content = filepath.read_text(encoding="utf-8")
+
+    if not MARKDOWN_AVAILABLE:
+        return content
+
+    return markdown.markdown(
+        content,
+        extensions=[
+            "extra",
+            "sane_lists",
+            "toc"
+        ]
+    )
+
+def get_list_data(dir: Path) -> str:
+    entries = []
+
+    text_exts = { ".txt", ".md", ".json", ".xml", ".html", ".css", ".js" }
+
+    try:
+        children = sorted(dir.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+    except OSError:
+        children = []
+
+    for path in children:
+        try:
+            stat = path.stat()
+
+            entry = {
+                "name": path.name,
+                "isDirectory": path.is_dir(),
+                "created_time": int(stat.st_birthtime * 1000),
+                "modified_time": int(stat.st_mtime * 1000),
+            }
+
+            if path.is_file():
+                entry["size"] = stat.st_size
+
+                if path.suffix.lower() in text_exts:
+                    with path.open("rb") as f:
+                        preview = f.read(256)
+
+                    entry["preview"] = base64.b64encode(preview).decode("ascii")
+
+            entries.append(entry)
+        except OSError:
+            continue
+
+    data = json.dumps(entries, ensure_ascii=False)
+
+    return base64.b64encode(data.encode("utf-8")).decode("ascii")
+
 
 def process_file(filepath: Path, visited=None, handler=None) -> str:
     filepath = filepath.resolve()
@@ -292,6 +369,15 @@ def process_file(filepath: Path, visited=None, handler=None) -> str:
 
     content = filepath.read_text(
         encoding="utf-8"
+    )
+
+    
+    def replace_variables(match):
+            return get_echo_var(match.group(1), filepath, handler)
+
+    content = variables_pattern.sub(
+        replace_variables,
+        content
     )
 
     # handle layout
@@ -379,7 +465,50 @@ def process_file(filepath: Path, visited=None, handler=None) -> str:
         content
     )
 
+    
+    def replace_render(match):
+        path = match.group(1)
+        notfound = match.group(2)
+
+        try:
+            render_path = resolve_path(filepath, path)
+
+            if render_path.suffix.lower() != ".md":
+                raise ValueError(f"Render directive only supports .md files: {path}")
+
+            if not render_path.is_file():
+                raise FileNotFoundError(render_path)
+
+            return render_markdown(render_path)
+
+        except FileNotFoundError:
+            if notfound is not None:
+                if handler is not None:
+                    handler.ssi_status = 404
+
+                return notfound
+            raise FileNotFoundError(f"Md file not found {path}")
+
+    content = render_pattern.sub(
+        replace_render,
+        content
+    )
+
+    def replace_list(match):
+        dir = resolve_path(filepath, match.group(1))
+
+        if not dir.is_dir():
+            raise ValueError(f"list directive path is not a dir: {dir}")
+
+        return get_list_data(dir)
+
+    content = list_pattern.sub(
+        replace_list,
+        content
+    )
+
     return content
+
 
 def find_file(site_path: str) -> Path | None:
     found = SITE.resolve(site_path)
@@ -387,7 +516,17 @@ def find_file(site_path: str) -> Path | None:
     if found is not None and found.is_dir():
         found = SITE.resolve(posixpath.join(site_path, "index.html"))
 
-    return found if found is not None and found.is_file() else None
+    if found is not None and found.is_file():
+        return found
+
+    parent = posixpath.dirname(site_path)
+
+    catchall = SITE.resolve(posixpath.join(parent, "_catchall.html"))
+
+    if catchall is not None and catchall.is_file():
+        return catchall
+
+    return None
 
 class SSIHandler(SimpleHTTPRequestHandler):
     def translate_path(self, path):
@@ -422,6 +561,8 @@ class SSIHandler(SimpleHTTPRequestHandler):
 
         if full_path.suffix == ".html":
             try:
+                self.ssi_status = 200
+
                 content = process_file(full_path, handler=self)
 
                 # inject variable for code to know if in dev server
@@ -433,7 +574,7 @@ class SSIHandler(SimpleHTTPRequestHandler):
                 else:
                     content += RELOAD_SCRIPT
 
-                self.send_response(200)
+                self.send_response(self.ssi_status)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.end_headers()
 
@@ -472,6 +613,13 @@ def page_url(arg: str) -> str:
     return "/" + arg.lstrip("/")
 
 def main():
+    if not MARKDOWN_AVAILABLE:
+        print(
+            "Warning: Markdown support is unavailable\n"
+            "Install it with: python -m pip install Markdown\n"
+            "Markdown files will be served as plain tex"
+        )
+
     global SITE
 
     # default page to open

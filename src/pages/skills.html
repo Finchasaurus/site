@@ -7,5 +7,37 @@
 <!--# block name="header"-->Projects<!--# endblock-->
 
 <!--# block name="content"-->
-<!--# include file="~/includes/home/recent-project.html"-->
+<div id="post-list" class="project-list"></div>
+
+<script>
+	const list = document.querySelector("#post-list");
+
+	const files = JSON.parse(atob(`<!--# list dir="~/projects" -->`));
+
+	const projects = files
+		.filter((file) => !file.isDirectory && file.name.endsWith(".md"))
+		.sort((a, b) => b.modified_time - a.modified_time);
+
+	for (const project of projects) {
+		const slug = project.name.replace(/\.md$/i, "");
+
+		const article = document.createElement("article");
+		article.className = "project";
+
+		const link = document.createElement("a");
+		link.href = `/projects/${encodeURIComponent(slug)}.html`;
+
+		const title = document.createElement("h2");
+		title.textContent = slug.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+
+		link.appendChild(title);
+		article.appendChild(link);
+
+		list.appendChild(article);
+	}
+
+	if (projects.length === 0) {
+		list.textContent = "No projects yet!";
+	}
+</script>
 <!--# endblock-->
