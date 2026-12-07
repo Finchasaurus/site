@@ -31,9 +31,9 @@ page:has(nav a:nth-child(2):hover) {
 	--banner-text: var(--banner-text-about);
 }
 page:has(nav a:nth-child(3):hover) {
-	--accent-color: var(--accent-color-skills);
-	--accent-filter: var(--accent-filter-skills);
-	--banner-text: var(--banner-text-skills);
+	--accent-color: var(--accent-color-projects);
+	--accent-filter: var(--accent-filter-projects);
+	--banner-text: var(--banner-text-projects);
 }
 page:has(nav a:nth-child(4):hover) {
 	--accent-color: var(--accent-color-favorites);

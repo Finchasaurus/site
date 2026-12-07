@@ -4,7 +4,7 @@
 	--accent-color-default: black;
 	--accent-color-home: black;
 	--accent-color-about: #ff5584;
-	--accent-color-skills: #ffa361;
+	--accent-color-projects: #ffa361;
 	--accent-color-favorites: #fddd70;
 	--accent-color-cats: #a4d25e;
 	--accent-color-resources: #2ca6d6;
@@ -14,7 +14,7 @@
 	--accent-filter-home: brightness(0) saturate(100%);
 	--accent-filter-about: brightness(0) saturate(100%) invert(49%) sepia(76%) saturate(2533%) hue-rotate(313deg)
 		brightness(102%) contrast(104%);
-	--accent-filter-skills: brightness(0) saturate(100%) invert(79%) sepia(14%) saturate(2325%) hue-rotate(321deg)
+	--accent-filter-projects: brightness(0) saturate(100%) invert(79%) sepia(14%) saturate(2325%) hue-rotate(321deg)
 		brightness(100%) contrast(101%);
 	--accent-filter-favorites: brightness(0) saturate(100%) invert(95%) sepia(80%) saturate(847%) hue-rotate(321deg)
 		brightness(102%) contrast(98%);
@@ -70,7 +70,7 @@
 
 	--banner-text-home: "Welcome to my little site!";
 	--banner-text-about: "A little about me";
-	--banner-text-skills: "Some stuff I do";
+	--banner-text-projects: "Some stuff I do";
 	--banner-text-favorites: "Some of my favourite things";
 	--banner-text-cats: "Meow meow meow I love my cat";
 	--banner-text-resources: "Cool ahh stuff";
@@ -89,10 +89,10 @@ body[page="about"] {
 	--accent-filter: var(--accent-filter-about);
 }
 
-body[page="skills"] {
-	--banner-text: var(--banner-text-skills);
-	--accent-color: var(--accent-color-skills);
-	--accent-filter: var(--accent-filter-skills);
+body[page="projects"] {
+	--banner-text: var(--banner-text-projects);
+	--accent-color: var(--accent-color-projects);
+	--accent-filter: var(--accent-filter-projects);
 }
 
 body[page="favorites"] {
