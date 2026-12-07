@@ -2,42 +2,75 @@
 
 <!--# block name="title" -->Hoshiai.Space - Projects<!--# endblock -->
 
+<!--# block name="styles "-->
+<link rel="stylesheet" href="/styles/filters.css" />
+<!--# endblock-->
+
 <!--# block name="page" -->projects<!--# endblock -->
 
 <!--# block name="header"-->Projects<!--# endblock-->
 
 <!--# block name="content"-->
-<div id="post-list" class="project-list"></div>
+<div id="post-list" class="project-list">
+	<div class="project-filters">
+		<label>
+			<input type="radio" name="project-filter" id="filter-all" checked />
+			All
+		</label>
+		<label>
+			<input type="radio" name="project-filter" id="filter-test" />
+			Test
+		</label>
+		<label>
+			<input type="radio" name="project-filter" id="filter-test2" />
+			Test 2
+		</label>
+	</div>
+
+	<template id="project-template">
+		<article class="project">
+			<a>
+				<h2></h2>
+			</a>
+		</article>
+	</template>
+</div>
 
 <script>
 	const list = document.querySelector("#post-list");
+	const template = document.getElementById("project-template");
 
 	const files = JSON.parse(atob(`<!--# list dir="~/projects" -->`));
 
 	const projects = files
-		.filter((file) => !file.isDirectory && file.name.endsWith(".md"))
+		.filter(
+			(file) =>
+				!file.isDirectory &&
+				(file.name.endsWith(".md") || file.name.endsWith(".html")) &&
+				!file.name.startsWith("_"),
+		)
 		.sort((a, b) => b.modified_time - a.modified_time);
 
 	for (const project of projects) {
-		const slug = project.name.replace(/\.md$/i, "");
+		const filename = project.name.replace(/\.(md|html)$/i, "");
+		const [slug, tagString = ""] = filename.split("--");
+		const tags = tagString.split("-").filter(Boolean);
 
-		const article = document.createElement("article");
-		article.className = "project";
+		const clone = template.content.cloneNode(true);
 
-		const link = document.createElement("a");
-		link.href = `/projects/${encodeURIComponent(slug)}.html`;
+		const article = clone.querySelector(".project");
+		const link = clone.querySelector("a");
+		const title = clone.querySelector("h2");
 
-		const title = document.createElement("h2");
+		article.classList.add(...tags);
+
+		link.href = `/projects/${filename}.html`;
 		title.textContent = slug.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-
-		link.appendChild(title);
-		article.appendChild(link);
-
-		list.appendChild(article);
+		list.appendChild(clone);
 	}
 
 	if (projects.length === 0) {
-		list.textContent = "No projects yet!";
+		list.append("No projects yet!");
 	}
 </script>
 <!--# endblock-->

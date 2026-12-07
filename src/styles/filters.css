@@ -1,0 +1,38 @@
+/* Hide stuff when filter selected */
+.project-list:has(input:checked) .project {
+	display: none;
+}
+
+/* Show all */
+.project-list:has(#filter-all:checked) .project {
+	display: block;
+}
+
+/* Individual filters */
+.project-list:has(#filter-test:checked) .project.test,
+.project-list:has(#filter-test2:checked) .project.test2 {
+	display: block;
+}
+
+.project-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-bottom: 1.5rem;
+}
+
+.project-filters label {
+	cursor: pointer;
+	padding: 0.4rem 0.8rem;
+	border: 1px solid currentColor;
+	border-radius: 4px;
+}
+
+.project-filters input {
+	display: none;
+}
+
+.project-filters label:has(input:checked) {
+	background: currentColor;
+	color: var(--background, white);
+}
