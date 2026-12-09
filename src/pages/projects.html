@@ -47,9 +47,11 @@
 	const list = document.getElementById("post-list");
 	const template = document.getElementById("project-template");
 
-	const directories = JSON.parse(atob(`<!--# list dir="~/projects" -->`));
+	const files = JSON.parse(atob(`<!--# list dir="~/projects" -->`));
 
-	const projects = directories.filter((item) => item.isDirectory).sort((a, b) => b.modified_time - a.modified_time);
+	const projects = files
+		.filter((file) => file.isDirectory && !file.name.startsWith("_"))
+		.sort((a, b) => b.modified_time - a.modified_time);
 
 	function decodePreview(preview) {
 		if (!preview) return "";
@@ -87,54 +89,54 @@
 	for (const project of projects) {
 		const folder = project.name;
 
-		const files = JSON.parse(atob(`<!--# list dir="~/projects/${folder}" -->`));
-
-		const index = files.find((file) => !file.isDirectory && file.name === "index.md");
-
-		const imageExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
-
-		const thumbnail = files.find((file) => {
-			if (file.isDirectory) return false;
-
-			const name = file.name.toLowerCase();
-
-			return name.startsWith("thumbnail.") && imageExtensions.includes(name.slice(name.lastIndexOf(".")));
-		});
-
-		const markdown = index ? decodePreview(index.preview) : "";
-
-		const heading = markdown.match(/^#\s+(.+)$/m);
-
 		const clone = template.content.cloneNode(true);
 
 		const article = clone.querySelector(".project");
 		const link = clone.querySelector("a");
 		const title = clone.querySelector("h2");
 		const description = clone.querySelector(".blurb");
-		const thumbnailElement = clone.querySelector(".thumbnail");
+		const thumbnail = clone.querySelector(".thumbnail");
 
-		const fallbackTitle = folder.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-
-		const [, tagString = ""] = folder.split("--");
+		const [slug, tagString = ""] = folder.split("--");
 		const tags = tagString.split("-").filter(Boolean);
 
 		article.classList.add(...tags);
 
 		link.href = `/projects/${folder}/`;
 
-		title.textContent = heading ? heading[1].trim() : fallbackTitle;
+		const fallbackTitle = slug.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 
-		description.textContent = getDescription(markdown);
+		title.textContent = fallbackTitle;
 
-		if (thumbnail) {
-			thumbnailElement.src = `/projects/${folder}/${thumbnail.name}`;
+		const markdownURL = `/projects/${folder}/index.md`;
 
-			thumbnailElement.alt = `${title.textContent} thumbnail`;
-		} else {
-			thumbnailElement.src = "/images/project-placeholder.png";
+		thumbnail.src = `/projects/${folder}/thumbnail.png`;
+		thumbnail.alt = `${fallbackTitle} thumbnail`;
 
-			thumbnailElement.alt = "Project placeholder";
-		}
+		thumbnail.onerror = () => {
+			thumbnail.onerror = null;
+			thumbnail.src = "/images/project-placeholder.png";
+			thumbnail.alt = "Project placeholder";
+		};
+
+		fetch(markdownURL)
+			.then((response) => {
+				if (!response.ok) throw new Error("No index.md");
+				return response.text();
+			})
+			.then((markdown) => {
+				const heading = markdown.match(/^#\s+(.+)$/m);
+
+				if (heading) {
+					title.textContent = heading[1].trim();
+					thumbnail.alt = `${title.textContent} thumbnail`;
+				}
+
+				description.textContent = getDescription(markdown);
+			})
+			.catch(() => {
+				description.textContent = "Explore this project.";
+			});
 
 		list.appendChild(clone);
 	}
@@ -142,5 +144,15 @@
 	if (projects.length === 0) {
 		list.append("No projects yet!");
 	}
+
+	document.querySelectorAll('input[name="project-filter"]').forEach((input) => {
+		input.addEventListener("change", () => {
+			const filter = input.id.replace("filter-", "");
+
+			document.querySelectorAll(".project").forEach((project) => {
+				project.hidden = filter !== "all" && !project.classList.contains(filter);
+			});
+		});
+	});
 </script>
 <!--# endblock-->
