@@ -50,7 +50,7 @@
 	const files = JSON.parse(atob(`<!--# list dir="~/projects" -->`));
 
 	const projects = files
-		.filter((file) => file.isDirectory && !file.name.startsWith("_"))
+		.filter((file) => !file.isDirectory && file.name.endsWith(".md") && !file.name.startsWith("_"))
 		.sort((a, b) => b.modified_time - a.modified_time);
 
 	function decodePreview(preview) {
@@ -86,73 +86,69 @@
 		return "Explore this project.";
 	}
 
-	for (const project of projects) {
-		const folder = project.name;
+	function getFallbackTitle(filename) {
+		return filename.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+	}
 
-		const clone = template.content.cloneNode(true);
+	async function loadProjects() {
+		for (const file of projects) {
+			const filename = file.name.replace(/\.md$/i, "");
+			const configFile = files.find((item) => item.name === `${filename}.json`);
 
-		const article = clone.querySelector(".project");
-		const link = clone.querySelector("a");
-		const title = clone.querySelector("h2");
-		const description = clone.querySelector(".blurb");
-		const thumbnail = clone.querySelector(".thumbnail");
+			let config = {};
 
-		const [slug, tagString = ""] = folder.split("--");
-		const tags = tagString.split("-").filter(Boolean);
+			if (configFile) {
+				try {
+					const response = await fetch(`/projects/${filename}.json`);
 
-		article.classList.add(...tags);
-
-		link.href = `/projects/${folder}/`;
-
-		const fallbackTitle = slug.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-
-		title.textContent = fallbackTitle;
-
-		const markdownURL = `/projects/${folder}/index.md`;
-
-		thumbnail.src = `/projects/${folder}/thumbnail.png`;
-		thumbnail.alt = `${fallbackTitle} thumbnail`;
-
-		thumbnail.onerror = () => {
-			thumbnail.onerror = null;
-			thumbnail.src = "/images/project-placeholder.png";
-			thumbnail.alt = "Project placeholder";
-		};
-
-		fetch(markdownURL)
-			.then((response) => {
-				if (!response.ok) throw new Error("No index.md");
-				return response.text();
-			})
-			.then((markdown) => {
-				const heading = markdown.match(/^#\s+(.+)$/m);
-
-				if (heading) {
-					title.textContent = heading[1].trim();
-					thumbnail.alt = `${title.textContent} thumbnail`;
+					if (response.ok) {
+						config = await response.json();
+					}
+				} catch (error) {
+					console.warn(`Could not load ${filename}.json`, error);
 				}
+			}
 
-				description.textContent = getDescription(markdown);
-			})
-			.catch(() => {
-				description.textContent = "Explore this project.";
-			});
+			const markdown = decodePreview(file.preview);
 
-		list.appendChild(clone);
+			const clone = template.content.cloneNode(true);
+
+			const article = clone.querySelector(".project");
+			const link = clone.querySelector("a");
+			const title = clone.querySelector("h2");
+			const description = clone.querySelector(".blurb");
+			const thumbnail = clone.querySelector(".thumbnail");
+
+			const fallbackTitle = getFallbackTitle(filename);
+
+			title.textContent = config.title || fallbackTitle;
+
+			description.textContent = config.description || getDescription(markdown);
+
+			link.href = `/projects/${filename}.html`;
+
+			thumbnail.src = config.thumbnail ? `/projects/${config.thumbnail}` : `/projects/${filename}.png`;
+
+			thumbnail.alt = `${title.textContent} thumbnail`;
+
+			thumbnail.onerror = () => {
+				thumbnail.onerror = null;
+				thumbnail.src = "/images/project-placeholder.png";
+				thumbnail.alt = "Project placeholder";
+			};
+
+			if (Array.isArray(config.tags)) {
+				article.classList.add(...config.tags);
+			}
+
+			list.appendChild(clone);
+		}
+
+		if (projects.length === 0) {
+			list.append("No projects yet!");
+		}
 	}
 
-	if (projects.length === 0) {
-		list.append("No projects yet!");
-	}
-
-	document.querySelectorAll('input[name="project-filter"]').forEach((input) => {
-		input.addEventListener("change", () => {
-			const filter = input.id.replace("filter-", "");
-
-			document.querySelectorAll(".project").forEach((project) => {
-				project.hidden = filter !== "all" && !project.classList.contains(filter);
-			});
-		});
-	});
+	loadProjects();
 </script>
 <!--# endblock-->
