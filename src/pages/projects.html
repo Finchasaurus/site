@@ -11,62 +11,131 @@
 
 <!--# block name="header"-->Projects<!--# endblock-->
 
+<!--# block name="sidebar" -->
+<div class="project-filters">
+	<label>
+		<input type="radio" name="project-filter" id="filter-all" checked />
+		All
+	</label>
+	<label>
+		<input type="radio" name="project-filter" id="filter-test" />
+		Test
+	</label>
+	<label>
+		<input type="radio" name="project-filter" id="filter-test2" />
+		Test 2
+	</label>
+</div>
+<!--# endblock -->
+
 <!--# block name="content"-->
 <div id="post-list" class="project-list">
-	<div class="project-filters">
-		<label>
-			<input type="radio" name="project-filter" id="filter-all" checked />
-			All
-		</label>
-		<label>
-			<input type="radio" name="project-filter" id="filter-test" />
-			Test
-		</label>
-		<label>
-			<input type="radio" name="project-filter" id="filter-test2" />
-			Test 2
-		</label>
-	</div>
-
 	<template id="project-template">
 		<article class="project">
 			<a>
-				<h2></h2>
+				<img class="thumbnail" />
+				<div class="info">
+					<h2></h2>
+					<p class="blurb"></p>
+				</div>
 			</a>
 		</article>
 	</template>
 </div>
 
 <script>
-	const list = document.querySelector("#post-list");
+	const list = document.getElementById("post-list");
 	const template = document.getElementById("project-template");
 
-	const files = JSON.parse(atob(`<!--# list dir="~/projects" -->`));
+	const directories = JSON.parse(atob(`<!--# list dir="~/projects" -->`));
 
-	const projects = files
-		.filter(
-			(file) =>
-				!file.isDirectory &&
-				(file.name.endsWith(".md") || file.name.endsWith(".html")) &&
-				!file.name.startsWith("_"),
-		)
-		.sort((a, b) => b.modified_time - a.modified_time);
+	const projects = directories.filter((item) => item.isDirectory).sort((a, b) => b.modified_time - a.modified_time);
+
+	function decodePreview(preview) {
+		if (!preview) return "";
+
+		try {
+			return new TextDecoder().decode(Uint8Array.from(atob(preview), (c) => c.charCodeAt(0)));
+		} catch {
+			return "";
+		}
+	}
+
+	function getDescription(markdown) {
+		markdown = markdown.replace(/^---[\s\S]*?---\s*/, "");
+
+		const paragraphs = markdown.replace(/```[\s\S]*?```/g, "").split(/\r?\n\s*\r?\n/);
+
+		for (const paragraph of paragraphs) {
+			const clean = paragraph
+				.replace(/^#+\s*/gm, "")
+				.replace(/!\[.*?\]\(.*?\)/g, "")
+				.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+				.replace(/[*_`~>#]/g, "")
+				.replace(/<[^>]*>/g, "")
+				.replace(/\s+/g, " ")
+				.trim();
+
+			if (clean.length > 20) {
+				return clean.length > 150 ? clean.slice(0, 147) + "..." : clean;
+			}
+		}
+
+		return "Explore this project.";
+	}
 
 	for (const project of projects) {
-		const filename = project.name.replace(/\.(md|html)$/i, "");
-		const [slug, tagString = ""] = filename.split("--");
-		const tags = tagString.split("-").filter(Boolean);
+		const folder = project.name;
+
+		const files = JSON.parse(atob(`<!--# list dir="~/projects/${folder}" -->`));
+
+		const index = files.find((file) => !file.isDirectory && file.name === "index.md");
+
+		const imageExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+
+		const thumbnail = files.find((file) => {
+			if (file.isDirectory) return false;
+
+			const name = file.name.toLowerCase();
+
+			return name.startsWith("thumbnail.") && imageExtensions.includes(name.slice(name.lastIndexOf(".")));
+		});
+
+		const markdown = index ? decodePreview(index.preview) : "";
+
+		const heading = markdown.match(/^#\s+(.+)$/m);
 
 		const clone = template.content.cloneNode(true);
 
 		const article = clone.querySelector(".project");
 		const link = clone.querySelector("a");
 		const title = clone.querySelector("h2");
+		const description = clone.querySelector(".blurb");
+		const thumbnailElement = clone.querySelector(".thumbnail");
+
+		const fallbackTitle = folder.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+
+		const [, tagString = ""] = folder.split("--");
+		const tags = tagString.split("-").filter(Boolean);
 
 		article.classList.add(...tags);
 
-		link.href = `/projects/${filename}.html`;
-		title.textContent = slug.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+		link.href = `/projects/${folder}/`;
+
+		title.textContent = heading ? heading[1].trim() : fallbackTitle;
+
+		description.textContent = getDescription(markdown);
+
+		if (thumbnail) {
+			thumbnailElement.src = `/projects/${folder}/${thumbnail.name}`;
+
+			thumbnailElement.alt = `${title.textContent} thumbnail`;
+		} else {
+			thumbnailElement.src = "/images/project-placeholder.png";
+
+			thumbnailElement.alt = "Project placeholder";
+		}
+
 		list.appendChild(clone);
 	}
 

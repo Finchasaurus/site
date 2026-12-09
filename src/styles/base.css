@@ -157,6 +157,10 @@ layout {
 	}
 }
 
+aside:empty {
+	display: none;
+}
+
 section {
 	padding-bottom: var(--spacing-sm);
 	& > :only-child {

@@ -1,38 +1,51 @@
-/* Hide stuff when filter selected */
-.project-list:has(input:checked) .project {
-	display: none;
-}
+layout {
+	&:has(#filter-test:checked, #filter-test2:checked) {
+		.project-list .project {
+			display: none;
+		}
+	}
 
-/* Show all */
-.project-list:has(#filter-all:checked) .project {
-	display: block;
-}
+	/* Show all */
+	&:has(#filter-all:checked) {
+		.project-list .project {
+			display: block;
+		}
+	}
 
-/* Individual filters */
-.project-list:has(#filter-test:checked) .project.test,
-.project-list:has(#filter-test2:checked) .project.test2 {
-	display: block;
+	/* Individual filters */
+	&:has(#filter-test:checked) {
+		.project-list .project.test {
+			display: block;
+		}
+	}
+
+	&:has(#filter-test2:checked) {
+		.project-list .project.test2 {
+			display: block;
+		}
+	}
 }
 
 .project-filters {
 	display: flex;
+	flex-direction: column;
 	flex-wrap: wrap;
 	gap: 0.5rem;
 	margin-bottom: 1.5rem;
-}
 
-.project-filters label {
-	cursor: pointer;
-	padding: 0.4rem 0.8rem;
-	border: 1px solid currentColor;
-	border-radius: 4px;
-}
+	label {
+		cursor: pointer;
+		padding: 0.4rem 0.8rem;
+		border: 1px solid currentColor;
 
-.project-filters input {
-	display: none;
-}
+		&:has(input:checked),
+		&:has(input:hover) {
+			color: var(--accent-color-text);
+			background-color: var(--accent-color);
+		}
+	}
 
-.project-filters label:has(input:checked) {
-	background: currentColor;
-	color: var(--background, white);
+	input {
+		display: none;
+	}
 }
