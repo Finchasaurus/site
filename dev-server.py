@@ -511,16 +511,46 @@ def process_file(filepath: Path, visited=None, handler=None) -> str:
 
 
 def find_file(site_path: str) -> Path | None:
+    site_path = unquote(urlsplit(site_path).path)
+    site_path = posixpath.normpath("/" + site_path.lstrip("/"))
+
+    # try requewsted path
     found = SITE.resolve(site_path)
 
-    if found is not None and found.is_dir():
-        found = SITE.resolve(posixpath.join(site_path, "index.html"))
+    if found is not None:
+        if found.is_file():
+            return found;
+    
+        if found.is_dir():
+            index = SITE.resolve(posixpath.join(site_path, "index.html"))
+            if index and index.is_file():
+                return index
 
-    if found is not None and found.is_file():
-        return found
+    # if url ends in html try matching folder
+    if site_path.lower().endswith(".html"):
+        folder_path = site_path[:-5]
+        index = SITE.resolve(posixpath.join(folder_path, "index.html"))
 
+        if index and index.is_file():
+            return index
+
+    # if url has no ext try .html
+    if not posixpath.splitext(posixpath.basename(site_path))[1]:
+        html_path = site_path + ".html"
+        html_file = SITE.resolve(html_path)
+
+        if html_file is not None and html_file.is_file():
+            return html_file
+
+    # if no html file exist try folder/index.html
+    if not posixpath.splitext(posixpath.basename(site_path))[1]:
+        index = SITE.resolve(posixpath.join(site_path, "index.html"))
+
+        if index is not None and index.is_file():
+            return index
+
+    # try parent catchall
     parent = posixpath.dirname(site_path)
-
     catchall = SITE.resolve(posixpath.join(parent, "_catchall.html"))
 
     if catchall is not None and catchall.is_file():
@@ -653,7 +683,7 @@ def main():
         SSIHandler
     )
 
-    url = f"http://localhost:8000/{open_page}"
+    url = f"http://localhost:8000{open_page}"
 
     print("Server running:")
     print(url)
