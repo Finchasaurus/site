@@ -1,34 +1,55 @@
 .project {
+	border: var(--accent-border);
 	overflow: hidden;
-}
+	position: relative;
 
-.project a {
-	display: flex;
-	flex-direction: column;
-	height: 100%;
-	text-decoration: none;
-	color: inherit;
-}
+	a {
+		display: grid;
+		grid-template-columns: 120px 1fr;
+		align-items: start;
+		text-decoration: none;
+	}
 
-.project-thumbnail {
-	width: 100%;
-	aspect-ratio: 16 / 9;
-	object-fit: cover;
-	border-radius: 8px;
-	background: #222;
-}
+	img {
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: cover;
+		grid-row: 1;
+		border-right: var(--accent-border);
+	}
 
-.project-info {
-	padding: 0.75rem 0;
-}
+	.info {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-xs);
+		padding: var(--spacing-sm);
+	}
 
-.project-info h2 {
-	margin: 0 0 0.5rem;
-}
+	h2 {
+		margin: 0;
+	}
 
-.project-description {
-	margin: 0;
-	opacity: 0.7;
-	font-size: 0.9rem;
-	line-height: 1.5;
+	.blurb {
+		margin: 0;
+	}
+
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--spacing-sm);
+	}
+
+	.bar {
+		position: absolute;
+		bottom: 0;
+		left: 0;
+		width: 0;
+		height: 4px;
+		background-color: var(--accent-color);
+		transition: width 300ms ease;
+	}
+
+	&:hover .bar {
+		width: 100%;
+	}
 }
