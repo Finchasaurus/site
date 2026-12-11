@@ -1,5 +1,5 @@
 layout {
-	&:has(#filter-test:checked, #filter-test2:checked) {
+	&:has(#filter-graphics:checked, #filter-npr:checked) {
 		.project-list .project {
 			display: none;
 		}
@@ -13,14 +13,14 @@ layout {
 	}
 
 	/* Individual filters */
-	&:has(#filter-test:checked) {
-		.project-list .project.test {
+	&:has(#filter-graphics:checked) {
+		.project-list .project.graphics {
 			display: block;
 		}
 	}
 
-	&:has(#filter-test2:checked) {
-		.project-list .project.test2 {
+	&:has(#filter-npr:checked) {
+		.project-list .project.npr {
 			display: block;
 		}
 	}
