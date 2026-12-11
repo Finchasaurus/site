@@ -328,7 +328,7 @@ def get_list_data(dir: Path) -> str:
             entry = {
                 "name": path.name,
                 "isDirectory": path.is_dir(),
-                "created_time": int(stat.st_birthtime * 1000),
+                "created_time": int(getattr(stat, "st_birthtime", stat.st_ctime) * 1000),
                 "modified_time": int(stat.st_mtime * 1000),
             }
 

@@ -1,11 +1,17 @@
-{ pkgs ? import <nixpkgs> {} }:
+{
+  pkgs ? import <nixpkgs> { },
+}:
 
 pkgs.mkShell {
-    buildInputs = with pkgs; [
-        python3
-    ];
+  packages = [
+    (pkgs.python3.withPackages (
+      ps: with ps; [
+        markdown
+      ]
+    ))
+  ];
 
-    shellHook = ''
-        alias python=python3
-    '';
+  shellHook = ''
+    alias python=python3
+  '';
 }
