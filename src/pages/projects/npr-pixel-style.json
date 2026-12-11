@@ -1,6 +1,6 @@
 {
 	"title": "Rendering 3D Scenes in an NPR Pixelated Stle",
 	"description": "How I render 3D scenes in a pixel-art style using resolution quantization, palette mapping, and outline detection.",
-	"thumbnail": "~/npr-pixel-style/demo.png",
-	"tags": ["test"]
+	"thumbnail": "/assets/npr-pixel-style/demo-5.png",
+	"tags": ["graphics", "npr"]
 }
