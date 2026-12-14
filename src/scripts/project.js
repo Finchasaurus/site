@@ -13,9 +13,11 @@ async function loadProject() {
 
 	document.title = `Hoshiai.Space - ${config.title || filename}`;
 
+	document.querySelector("header").textContent = config.header || config.title || filename;
+
 	const bannerText = config.banner || config.title || filename;
 
-	document.documentElement.style.setProperty("--banner-text", JSON.stringify(bannerText));
+	document.querySelector("scrolling-text").style.setProperty("--banner-text", `"${CSS.escape(bannerText)}"`);
 }
 
 loadProject();
