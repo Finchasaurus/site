@@ -58,9 +58,9 @@
 
 	const files = JSON.parse(atob(`<!--# list dir="~/projects" -->`));
 
-	const projects = files
-		.filter((file) => !file.isDirectory && file.name.endsWith(".md") && !file.name.startsWith("_"))
-		.sort((a, b) => b.modified_time - a.modified_time);
+	const projects = files.filter(
+		(file) => !file.isDirectory && file.name.endsWith(".md") && !file.name.startsWith("_"),
+	);
 
 	function decodePreview(preview) {
 		if (!preview) return "";
@@ -92,7 +92,7 @@
 			}
 		}
 
-		return "Explore this project.";
+		return "A cool project boyo";
 	}
 
 	function getFallbackTitle(filename) {
@@ -100,24 +100,37 @@
 	}
 
 	async function loadProjects() {
-		for (const file of projects) {
-			const filename = file.name.replace(/\.md$/i, "");
-			const configFile = files.find((item) => item.name === `${filename}.json`);
+		const loadedProjects = await Promise.all(
+			projects.map(async (file) => {
+				const filename = file.name.replace(/\.md$/i, "");
+				const configFile = files.find((item) => item.name === `${filename}.json`);
 
-			let config = {};
+				let config = {};
 
-			if (configFile) {
-				try {
-					const response = await fetch(`/projects/${filename}.json`);
+				if (configFile) {
+					try {
+						const response = await fetch(`/projects/${filename}.json`);
 
-					if (response.ok) {
-						config = await response.json();
+						if (response.ok) {
+							config = await response.json();
+						}
+					} catch (error) {
+						console.warn(`Could not load ${filename}.json`, error);
 					}
-				} catch (error) {
-					console.warn(`Could not load ${filename}.json`, error);
 				}
-			}
 
+				return { file, filename, config };
+			}),
+		);
+
+		loadedProjects.sort((a, b) => {
+			const dateA = Date.parse(a.config.date) ?? 0;
+			const dateB = Date.parse(b.config.date) ?? 0;
+
+			return dateB - dateA;
+		});
+
+		for (const { file, filename, config } of loadedProjects) {
 			const markdown = decodePreview(file.preview);
 
 			const clone = template.content.cloneNode(true);
@@ -154,7 +167,7 @@
 		}
 
 		if (projects.length === 0) {
-			list.append("No projects yet!");
+			list.append("Aint nothing here");
 		}
 	}
 
