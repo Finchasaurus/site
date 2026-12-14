@@ -1,6 +1,4 @@
-# Rendering 3D Scenes in an NPR Pixelated Style
-
-## Motivation
+# Motivation
 
 My goal was to transform standard 3D models into purposeful, stylized art. The vision was to bridge the gap between traditional renders and intentional, handcrafted aesthetics.
 
@@ -8,7 +6,7 @@ My goal was to transform standard 3D models into purposeful, stylized art. The v
 |---|---|
 | ![Original 3D model](/assets/npr-pixel-style/motivation-original.png) | ![Stylized goal silhouette](/assets/npr-pixel-style/motivation-goal.png) |
 
-## The Problem
+# The Problem
 
 Lowering resolution alone is insufficient. Standard downscaling introduces significant artifacts:
 
@@ -22,7 +20,7 @@ Lowering resolution alone is insufficient. Standard downscaling introduces signi
 ![Naive lowered resolution](/assets/npr-pixel-style/problem-naive-downscale.png)
 *Example: naively lowered resolution.*
 
-## High-Level Approach
+# High-Level Approach
 
 Converting a 3D render into pixel art takes three steps:
 
@@ -30,7 +28,7 @@ Converting a 3D render into pixel art takes three steps:
 2. **Color palette quantization:** maps colors to a restricted artistic palette using CIELAB comparisons.
 3. **Outline pass:** applies a procedural border to define shapes and separate subjects from backgrounds.
 
-## Step 1: Resolution Quantization
+# Step 1: Resolution Quantization
 
 GPU upscaling typically destroys sharp pixel art grids. The solution is a two-step process that avoids interpolation:
 
@@ -43,7 +41,7 @@ GPU upscaling typically destroys sharp pixel art grids. The solution is a two-st
 |---|---|
 | ![Bilinear upscaling](/assets/npr-pixel-style/resolution-bilinear.png) | ![Nearest-neighbor upscaling](/assets/npr-pixel-style/resolution-quantized.png) |
 
-## Step 2: Palette Quantization
+# Step 2: Palette Quantization
 
 Modern lighting produces continuous colors, but pixel art requires a restricted, cohesive palette.
 
@@ -61,7 +59,7 @@ The algorithm minimizes perceptual difference by mapping every pixel to the near
 |---|---|
 | ![Original rendering](/assets/npr-pixel-style/palette-original.png) | ![Palette-quantized result](/assets/npr-pixel-style/palette-quantized.png) |
 
-## Step 3: Pixel-Perfect Outlines
+# Step 3: Pixel-Perfect Outlines
 
 At low resolution, details are harder to make out, so outlines are a useful tool.
 
@@ -83,7 +81,7 @@ This produces:
 |---|---|---|
 | ![Outline silhouette](/assets/npr-pixel-style/outline-silhouette.png) | ![Depth and normal edges](/assets/npr-pixel-style/outline-edges.png) | ![Final outline](/assets/npr-pixel-style/outline-final.png) |
 
-## Visual Demos
+# Visual Demos
 
 ![Demo 1](/assets/npr-pixel-style/demo-1.png)
 ![Demo 2](/assets/npr-pixel-style/demo-2.png)
