@@ -13,3 +13,10 @@
 	<!--# render file="~/projects/{{filename}}.md" notfound="This project doesn't exist." -->
 </article>
 <!--# endblock-->
+
+<!--# block name="scripts" -->
+<script>
+	window.projectFilename = `<--# echo var="filename" -->`;
+</script>
+<script src="/scripts/project.js" defer></script>
+<!--# endblock -->
