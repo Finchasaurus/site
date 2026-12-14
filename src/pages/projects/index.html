@@ -29,7 +29,7 @@
 <!--# endblock -->
 
 <!--# block name="content"-->
-<div id="post-list" class="project-list">
+<section id="post-list" class="project-list">
 	<template id="project-template">
 		<article class="project" accent="tint hover-clear">
 			<a>
@@ -42,8 +42,9 @@
 			</a>
 		</article>
 	</template>
-</div>
-
+</section>
+<!--# endblock-->
+<!--# block name="scripts"-->
 <script>
 	const list = document.getElementById("post-list");
 	const template = document.getElementById("project-template");
