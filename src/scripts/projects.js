@@ -84,9 +84,8 @@ function createProjectElement(file, filename, config) {
 
 	link.href = `/projects/${filename}.html`;
 
-	thumbnail.loading = "lazy";
-	thumbnail.decoding = "async";
 	thumbnail.src = config.thumbnail ? config.thumbnail : `/projects/${filename}.png`;
+
 	thumbnail.alt = `${title.textContent} thumbnail`;
 
 	thumbnail.onerror = () => {
@@ -103,63 +102,24 @@ function createProjectElement(file, filename, config) {
 }
 
 async function loadProjects() {
-	if (projects.length === 0) {
-		list.append("Aint nothing here");
-		return;
-	}
+	const loadedProjects = await Promise.all(
+		projects.map(async (file) => {
+			const filename = file.name.replace(/\.md$/i, "");
+			const config = await getProjectConfig(filename);
 
-	const loadedProjects = projects.map((file) => {
-		const filename = file.name.replace(/\.md$/i, "");
-		const config = {};
-
-		const element = createProjectElement(file, filename, config);
-
-		list.appendChild(element);
-
-		return {
-			file,
-			filename,
-			config,
-			element: list.lastElementChild,
-		};
-	});
-
-	await Promise.all(
-		loadedProjects.map(async (project) => {
-			project.config = await getProjectConfig(project.filename);
-
-			const config = project.config;
-			const article = project.element;
-
-			if (!article) return;
-
-			const title = article.querySelector("h2");
-			const description = article.querySelector(".blurb");
-			const thumbnail = article.querySelector(".thumbnail");
-
-			title.textContent = config.title ?? getFallbackTitle(project.filename);
-
-			description.textContent = config.description ?? getDescription(decodePreview(project.file.preview));
-
-			if (config.thumbnail) {
-				thumbnail.src = config.thumbnail;
-			}
-
-			if (Array.isArray(config.tags)) {
-				article.classList.add(...config.tags);
-			}
+			return { file, filename, config };
 		}),
 	);
 
 	sortProjects(loadedProjects);
 
-	const fragment = document.createDocumentFragment();
-
-	for (const project of loadedProjects) {
-		fragment.appendChild(project.element);
+	for (const { file, filename, config } of loadedProjects) {
+		list.appendChild(createProjectElement(file, filename, config));
 	}
 
-	list.replaceChildren(fragment);
+	if (loadedProjects.length === 0) {
+		list.append("Aint nothing here");
+	}
 }
 
 loadProjects();
