@@ -1,0 +1,6 @@
+{
+	"title": "Physically Based Sky, Atmosphere, and Cloud Rendering",
+	"description": "Implementation of a Siggraph 2016 paper",
+	"thumbnail": "/assets/pb-sky/thumb-dec13.png",
+	"tags": ["graphics", "physically-based"]
+}
