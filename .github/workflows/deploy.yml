@@ -23,33 +23,6 @@ jobs:
             - name: Build site (src/ layout -> Nekoweb layout)
               run: python3 site_map.py build deploy
 
-            - name: Show files
-              run: |
-                  pwd
-                  ls -la deploy
-                  find deploy -type f | sort
-
-            - name: Inspect deployment files
-              run: |
-                  echo "Symlinks:"
-                  find deploy -type l -ls
-
-                  echo "Files outside expected directory"
-                  python3 - <<'PY'
-                  from pathlib import Path
-
-                  root = Path("deploy").resolve()
-
-                  for p in Path("deploy").rglob("*"):
-                      if p.is_symlink():
-                          print("SYMLINK:", p, "->", p.resolve())
-
-                      try:
-                          p.resolve().relative_to(root)
-                      except ValueError:
-                          print("OUTSIDE:", p)
-                  PY
-
             - name: Deploy
               uses: indiefellas/deploy2nekoweb@main
               with:
