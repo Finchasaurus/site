@@ -5,3 +5,5 @@ I have recently applied to the [Cadillac Catalyst Program](https://www.cadillacf
 These projects will be in C99 with the bulk of the code written by me.
 
 First up is a Virtual CAN Bus Simulator. Stay tuned (especially when I finish my last final tomorrow)
+
+CAN stands for Controller Area Network and is one of the primary communication protocols used in modern cars so electronic control units can communicate.
