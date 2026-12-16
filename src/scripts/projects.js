@@ -90,7 +90,7 @@ function createProjectElement(file, filename, config) {
 
 	thumbnail.onerror = () => {
 		thumbnail.onerror = null;
-		thumbnail.src = "/images/project-placeholder.png";
+		thumbnail.src = "/assets/placeholder.jpg";
 		thumbnail.alt = "Project placeholder";
 	};
 
